@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070709">
-<title>ХРАНИЛИЩЕ</title>
+<title>cfcm is boring</title>
 <style>
   :root {
     --s: min(78vmin, 74vh, 440px);
@@ -76,7 +76,6 @@
     opacity: 1;
   }
 
-  /* Текст, который мигает Морзе */
   .final-text {
     font-size: clamp(16px, 4.6vw, 30px);
     letter-spacing: 0.06em;
@@ -89,19 +88,31 @@
     opacity: 0;
     visibility: hidden;
     padding: 0 12px;
-    transition: opacity 0.05s linear, visibility 0.05s linear;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
   }
   .final-text.visible {
     visibility: visible;
+    opacity: 1;
   }
-  .final-text.on {
+  /* Статичный показ: текст виден, без мерцания */
+  .final-text.static-on {
+    opacity: 1;
+    text-shadow:
+      0 0 10px rgba(80,255,160,0.55),
+      0 0 26px rgba(80,255,160,0.25);
+  }
+  /* Морзе: мгновенные переключения */
+  .final-text.morse-mode {
+    transition: opacity 0.04s linear, visibility 0.04s linear;
+  }
+  .final-text.morse-mode.on {
     opacity: 1;
     text-shadow:
       0 0 14px rgba(120,255,190,0.95),
       0 0 40px rgba(120,255,190,0.55),
       0 0 90px rgba(120,255,190,0.28);
   }
-  .final-text.off {
+  .final-text.morse-mode.off {
     opacity: 0;
     text-shadow: none;
   }
@@ -610,6 +621,9 @@
   const GAP_CHAR = DOT * 3;
   const GAP_WORD = DOT * 7;
 
+  // Сколько секунд текст просто виден, без мигания
+  const STATIC_SHOW_MS = 5000;
+
   const lock = document.getElementById('lock');
   const lockDisplay = document.getElementById('lockDisplay');
   const modal = document.getElementById('modal');
@@ -664,11 +678,22 @@
 
   const sequence = buildSequence(LINK);
 
-  // Мигание самого текста: on — видим, gap — скрыт
+  // Фаза 1: текст просто виден STATIC_SHOW_MS, без мерцания.
+  // Фаза 2: включается морзе-режим.
+  function startFinalPhase() {
+    finalText.classList.add('visible', 'static-on');
+
+    setTimeout(() => {
+      // Переключаемся в морзе-режим
+      finalText.classList.remove('static-on');
+      finalText.classList.add('morse-mode');
+      playMorse();
+    }, STATIC_SHOW_MS);
+  }
+
   function playMorse() {
     if (morseActive) return;
     morseActive = true;
-    finalText.classList.add('visible');
     finalText.classList.add('off');
     let idx = 0;
 
@@ -714,8 +739,8 @@
       setTimeout(() => {
         closeModal();
         document.body.classList.add('opened');
-        // Текст начинает мигать после того, как экран почернеет
-        setTimeout(playMorse, 3300);
+        // Экран чернеет к ~3.3 с, затем текст появляется и 5 с стоит неподвижно
+        setTimeout(startFinalPhase, 3300);
       }, 350);
     } else {
       busy = true;
