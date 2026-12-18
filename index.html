@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070709">
-<title>cfcm is boring . . .</title>
+<title>ХРАНИЛИЩЕ</title>
 <style>
   :root {
     --s: min(78vmin, 74vh, 440px);
@@ -41,7 +41,6 @@
     z-index: 2;
   }
 
-  /* Сцена центрируется через fixed + flex, масштаб — от центра */
   .scene {
     position: fixed;
     inset: 0;
@@ -61,7 +60,6 @@
     transform: scale(7);
   }
 
-  /* Чёрный экран поверх — проявляется после ухода камеры */
   .void {
     position: fixed;
     inset: 0;
@@ -78,29 +76,34 @@
     opacity: 1;
   }
 
+  /* Текст, который мигает Морзе */
   .final-text {
-    font-size: clamp(18px, 5.5vw, 34px);
+    font-size: clamp(16px, 4.6vw, 30px);
     letter-spacing: 0.06em;
     color: #c8ffe2;
     text-shadow:
       0 0 10px rgba(80,255,160,0.55),
       0 0 26px rgba(80,255,160,0.25);
-    opacity: 0;
-    transform: translateY(12px);
-    transition: opacity 1.4s ease 2.8s, transform 1.4s ease 2.8s;
     white-space: nowrap;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    padding: 0 12px;
+    transition: opacity 0.05s linear, visibility 0.05s linear;
   }
-  body.opened .final-text {
+  .final-text.visible {
+    visibility: visible;
+  }
+  .final-text.on {
     opacity: 1;
-    transform: translateY(0);
-    animation: textFlicker 5s 4.2s infinite;
+    text-shadow:
+      0 0 14px rgba(120,255,190,0.95),
+      0 0 40px rgba(120,255,190,0.55),
+      0 0 90px rgba(120,255,190,0.28);
   }
-  @keyframes textFlicker {
-    0%, 90%, 100% { opacity: 1; }
-    92% { opacity: 0.5; }
-    94% { opacity: 0.9; }
-    96% { opacity: 0.6; }
-    98% { opacity: 0.85; }
+  .final-text.off {
+    opacity: 0;
+    text-shadow: none;
   }
 
   .safe {
@@ -554,7 +557,7 @@
 </div>
 
 <div class="void" id="void">
-  <div class="final-text">@cfcmisboring_bot</div>
+  <div class="final-text" id="finalText">@cfcmisboring_bot</div>
 </div>
 
 <div class="modal" id="modal">
@@ -584,6 +587,29 @@
   const PASSWORD = '32767';
   const MAX_LEN = 5;
 
+  const LINK = 'https://youtu.be/dQw4w9WgXcQ?si=wavigjTIwUbioZwh';
+
+  const MORSE = {
+    'A': '.-',   'B': '-...', 'C': '-.-.', 'D': '-..',  'E': '.',
+    'F': '..-.', 'G': '--.',  'H': '....', 'I': '..',   'J': '.---',
+    'K': '-.-',  'L': '.-..', 'M': '--',   'N': '-.',   'O': '---',
+    'P': '.--.', 'Q': '--.-', 'R': '.-.',  'S': '...',  'T': '-',
+    'U': '..-',  'V': '...-', 'W': '.--',  'X': '-..-', 'Y': '-.--',
+    'Z': '--..',
+    '0': '-----','1': '.----','2': '..---','3': '...--','4': '....-',
+    '5': '.....','6': '-....','7': '--...','8': '---..','9': '----.',
+    ':': '---...', '/': '-..-.', '.': '.-.-.-', '-': '-....-',
+    '_': '..--.-', '?': '..--..', '=': '-...-', '&': '.-...',
+    '!': '-.-.--', "'": '.----.', '(': '-.--.', ')': '-.--.-',
+    '@': '.--.-.', '+': '.-.-.', ',': '--..--', ';': '-.-.-.'
+  };
+
+  const DOT = 120;
+  const DASH = DOT * 3;
+  const GAP_ELEM = DOT;
+  const GAP_CHAR = DOT * 3;
+  const GAP_WORD = DOT * 7;
+
   const lock = document.getElementById('lock');
   const lockDisplay = document.getElementById('lockDisplay');
   const modal = document.getElementById('modal');
@@ -591,10 +617,13 @@
   const modalWindow = document.getElementById('modalWindow');
   const display = document.getElementById('display');
   const keypad = document.getElementById('keypad');
+  const finalText = document.getElementById('finalText');
 
   let input = '';
   let unlocked = false;
   let busy = false;
+  let morseTimer = null;
+  let morseActive = false;
 
   function renderDisplay() {
     let html = '';
@@ -618,6 +647,58 @@
     input = '';
   }
 
+  function buildSequence(text) {
+    const seq = [];
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i].toUpperCase();
+      const code = MORSE[ch];
+      if (!code) { seq.push({ type: 'gap', dur: GAP_WORD }); continue; }
+      for (let j = 0; j < code.length; j++) {
+        seq.push({ type: code[j] === '.' ? 'dot' : 'dash', dur: code[j] === '.' ? DOT : DASH });
+        if (j < code.length - 1) seq.push({ type: 'gap', dur: GAP_ELEM });
+      }
+      if (i < text.length - 1) seq.push({ type: 'gap', dur: GAP_CHAR });
+    }
+    return seq;
+  }
+
+  const sequence = buildSequence(LINK);
+
+  // Мигание самого текста: on — видим, gap — скрыт
+  function playMorse() {
+    if (morseActive) return;
+    morseActive = true;
+    finalText.classList.add('visible');
+    finalText.classList.add('off');
+    let idx = 0;
+
+    function step() {
+      if (!morseActive) return;
+      if (idx >= sequence.length) idx = 0;
+      const item = sequence[idx++];
+      if (item.type === 'gap') {
+        finalText.classList.remove('on');
+        finalText.classList.add('off');
+        morseTimer = setTimeout(step, item.dur);
+      } else {
+        finalText.classList.remove('off');
+        finalText.classList.add('on');
+        morseTimer = setTimeout(() => {
+          finalText.classList.remove('on');
+          finalText.classList.add('off');
+          morseTimer = setTimeout(step, GAP_ELEM);
+        }, item.dur);
+      }
+    }
+    step();
+  }
+
+  function stopMorse() {
+    morseActive = false;
+    if (morseTimer) { clearTimeout(morseTimer); morseTimer = null; }
+    finalText.classList.remove('on', 'off');
+  }
+
   function submit() {
     if (busy) return;
     if (input.length < MAX_LEN) {
@@ -632,8 +713,9 @@
       lockDisplay.style.color = '#6fffb0';
       setTimeout(() => {
         closeModal();
-        // Класс вешается на body — от него зависят и дверь, и зум, и финальный экран
         document.body.classList.add('opened');
+        // Текст начинает мигать после того, как экран почернеет
+        setTimeout(playMorse, 3300);
       }, 350);
     } else {
       busy = true;
