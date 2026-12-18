@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070709">
-<title>ХРАНИЛИЩЕ</title>
+<title>cfcm is boring . . .</title>
 <style>
   :root {
     --s: min(78vmin, 74vh, 440px);
@@ -14,9 +14,6 @@
   html, body { margin: 0; padding: 0; height: 100%; }
   body {
     background: #060608;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     font-family: 'Courier New', Consolas, monospace;
     overflow: hidden;
     min-height: 100vh;
@@ -27,7 +24,6 @@
     color: #9a9aa4;
   }
 
-  /* Виньетка + зерно по всему экрану */
   body::before {
     content: '';
     position: fixed; inset: 0;
@@ -45,15 +41,66 @@
     z-index: 2;
   }
 
-  /* Сцена с сейфом: после открытия получает zoom */
+  /* Сцена центрируется через fixed + flex, масштаб — от центра */
   .scene {
-    position: relative;
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     z-index: 3;
-    transform-style: preserve-3d;
-    transition: transform 2.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform-origin: 50% 50%;
+    transform: scale(1);
+    transition: transform 2.8s cubic-bezier(0.55, 0.02, 0.15, 1);
+    will-change: transform;
+    pointer-events: none;
   }
-  .safe.opened .scene {
-    transform: scale(1.65) translateY(4%);
+  .scene > .safe { pointer-events: auto; }
+
+  body.opened .scene {
+    transform: scale(7);
+  }
+
+  /* Чёрный экран поверх — проявляется после ухода камеры */
+  .void {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.4s ease 1.9s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body.opened .void {
+    opacity: 1;
+  }
+
+  .final-text {
+    font-size: clamp(18px, 5.5vw, 34px);
+    letter-spacing: 0.06em;
+    color: #c8ffe2;
+    text-shadow:
+      0 0 10px rgba(80,255,160,0.55),
+      0 0 26px rgba(80,255,160,0.25);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 1.4s ease 2.8s, transform 1.4s ease 2.8s;
+    white-space: nowrap;
+  }
+  body.opened .final-text {
+    opacity: 1;
+    transform: translateY(0);
+    animation: textFlicker 5s 4.2s infinite;
+  }
+  @keyframes textFlicker {
+    0%, 90%, 100% { opacity: 1; }
+    92% { opacity: 0.5; }
+    94% { opacity: 0.9; }
+    96% { opacity: 0.6; }
+    98% { opacity: 0.85; }
   }
 
   .safe {
@@ -64,7 +111,6 @@
     font-size: calc(var(--s) * 0.055);
   }
 
-  /* Корпус: тёмный металл + ржавые пятна */
   .cabinet {
     position: absolute;
     inset: 0;
@@ -75,7 +121,6 @@
       radial-gradient(ellipse 55% 40% at 86% 16%, rgba(80,36,16,0.35), transparent 70%),
       radial-gradient(ellipse 40% 30% at 60% 95%, rgba(110,55,25,0.28), transparent 70%),
       linear-gradient(160deg, #1e1e24 0%, #0d0d11 55%, #070709 100%);
-    background-blend-mode: normal, normal, normal, normal;
     box-shadow:
       inset 0 0 90px #000,
       0 38px 70px rgba(0,0,0,0.9),
@@ -83,11 +128,9 @@
     z-index: 1;
     overflow: hidden;
   }
-  /* Шум и микроцарапины на корпусе */
   .cabinet::before {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background-image: var(--noise);
     opacity: 0.42;
     mix-blend-mode: multiply;
@@ -95,70 +138,30 @@
   }
   .cabinet::after {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background:
       repeating-linear-gradient(93deg, transparent 0 42px, rgba(255,255,255,0.018) 42px 43px),
       repeating-linear-gradient(3deg, transparent 0 68px, rgba(0,0,0,0.28) 68px 70px);
     pointer-events: none;
   }
 
-  /* Внутренняя полость: после открытия проявляется */
   .cavity {
     position: absolute;
     inset: 7%;
     border-radius: 3px;
-    background:
-      radial-gradient(ellipse at 50% 40%, #0d0d12 0%, #050507 78%, #000 100%);
+    background: radial-gradient(ellipse at 50% 40%, #0d0d12 0%, #050507 78%, #000 100%);
     box-shadow: inset 0 0 70px #000, inset 0 0 20px rgba(0,0,0,0.9);
     z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
   }
   .cavity::before {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background-image: var(--noise);
     opacity: 0.35;
     mix-blend-mode: overlay;
   }
 
-  /* Текст @cfcmisboring_bot внутри */
-  .reveal-text {
-    position: relative;
-    z-index: 3;
-    font-size: 0.72em;
-    letter-spacing: 0.08em;
-    color: #b7ffd6;
-    text-shadow:
-      0 0 8px rgba(80,255,160,0.55),
-      0 0 22px rgba(80,255,160,0.25);
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-    transition: opacity 1.1s 1.5s, transform 1.1s 1.5s;
-    white-space: nowrap;
-    padding: 0.3em 0.5em;
-    border-radius: 2px;
-    background: rgba(0,0,0,0.25);
-    box-shadow: inset 0 0 0 1px rgba(120,255,190,0.12);
-  }
-  .safe.opened .reveal-text {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    animation: textFlicker 4s 2.6s infinite;
-  }
-  @keyframes textFlicker {
-    0%, 100% { opacity: 1; }
-    92% { opacity: 1; }
-    94% { opacity: 0.55; }
-    96% { opacity: 0.9; }
-    98% { opacity: 0.65; }
-  }
-
-  /* Петли */
   .hinge {
     position: absolute;
     left: -2.4%;
@@ -172,7 +175,6 @@
   .hinge.top { top: 15%; }
   .hinge.bottom { bottom: 15%; }
 
-  /* Дверца: многослойная текстура */
   .door {
     position: absolute;
     inset: 0;
@@ -196,8 +198,7 @@
   }
   .door::before {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background-image: var(--noise);
     opacity: 0.45;
     mix-blend-mode: multiply;
@@ -205,18 +206,14 @@
   }
   .door::after {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background:
       repeating-linear-gradient(95deg, transparent 0 56px, rgba(255,255,255,0.02) 56px 57px),
       repeating-linear-gradient(175deg, transparent 0 90px, rgba(0,0,0,0.22) 90px 92px);
     pointer-events: none;
   }
-  .safe.opened .door {
-    transform: rotateY(-108deg);
-  }
+  body.opened .door { transform: rotateY(-108deg); }
 
-  /* Панель на двери */
   .door-panel {
     position: absolute;
     inset: 8%;
@@ -233,7 +230,6 @@
     background: rgba(10,10,14,0.18);
   }
 
-  /* Замок */
   .lock {
     position: relative;
     width: 40%;
@@ -260,8 +256,7 @@
   }
   .lock::before {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     border-radius: inherit;
     background-image: var(--noise);
     opacity: 0.3;
@@ -298,8 +293,7 @@
   }
   .lock-display::after {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(61,255,138,0.12), transparent 45%);
     pointer-events: none;
   }
@@ -333,7 +327,6 @@
     50% { opacity: 1; }
   }
 
-  /* Ручка */
   .handle {
     position: relative;
     width: 31%;
@@ -347,22 +340,19 @@
   }
   .handle::before {
     content: '';
-    position: absolute;
-    inset: 21%;
+    position: absolute; inset: 21%;
     border-radius: 50%;
     background: radial-gradient(circle at 38% 32%, #5a5a64, #18181e 72%);
     box-shadow: inset 0 2px 3px rgba(0,0,0,0.85), 0 1px 2px rgba(255,255,255,0.12);
   }
   .handle::after {
     content: '';
-    position: absolute;
-    inset: 41%;
+    position: absolute; inset: 41%;
     border-radius: 50%;
     background: radial-gradient(circle at 38% 32%, #2a2a32, #08080c);
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.92);
   }
 
-  /* Модальное окно */
   .modal {
     position: fixed;
     inset: 0;
@@ -377,8 +367,7 @@
   }
   .modal.show { opacity: 1; pointer-events: auto; }
   .modal-backdrop {
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background: rgba(0,0,0,0.82);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
@@ -461,45 +450,81 @@
   .keypad {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
+    gap: 10px;
   }
   .keypad button {
-    aspect-ratio: 1.22;
+    position: relative;
+    aspect-ratio: 1.2;
     border: none;
-    border-radius: 5px;
-    background-color: #22222a;
+    border-radius: 9px;
+    background-color: #26262e;
     background-image:
-      linear-gradient(160deg, #3a3a44 0%, #24242c 50%, #15151c 100%);
-    color: #d2d2da;
+      radial-gradient(ellipse 90% 70% at 30% 15%, rgba(255,255,255,0.09), transparent 60%),
+      linear-gradient(160deg, #44444e 0%, #2a2a32 40%, #1a1a20 75%, #121218 100%);
+    color: #e2e2ea;
     font-size: 19px;
     font-weight: bold;
     font-family: 'Courier New', monospace;
     cursor: pointer;
     box-shadow:
-      0 3px 0 rgba(0,0,0,0.88),
-      0 4px 8px rgba(0,0,0,0.62),
-      inset 0 1px 0 rgba(255,255,255,0.13),
-      inset 0 -2px 3px rgba(0,0,0,0.52);
-    transition: transform 0.07s, box-shadow 0.07s;
+      0 4px 0 #08080c,
+      0 6px 12px rgba(0,0,0,0.65),
+      inset 0 1px 0 rgba(255,255,255,0.2),
+      inset 0 -3px 6px rgba(0,0,0,0.45);
+    transition: transform 0.08s, box-shadow 0.08s, color 0.15s;
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
+    overflow: hidden;
+  }
+  .keypad button::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 6%;
+    width: 88%; height: 42%;
+    border-radius: 9px 9px 50% 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.14), transparent 85%);
+    pointer-events: none;
+  }
+  .keypad button::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    background-image: var(--noise);
+    opacity: 0.18;
+    mix-blend-mode: overlay;
+    pointer-events: none;
   }
   .keypad button:active {
-    transform: translateY(3px);
+    transform: translateY(4px);
     box-shadow:
-      0 0 0 rgba(0,0,0,0.88),
-      0 1px 3px rgba(0,0,0,0.62),
-      inset 0 1px 0 rgba(255,255,255,0.07),
-      inset 0 2px 4px rgba(0,0,0,0.52);
+      0 0 0 #08080c,
+      0 2px 4px rgba(0,0,0,0.6),
+      inset 0 2px 5px rgba(0,0,0,0.5),
+      inset 0 0 0 1px rgba(0,0,0,0.3);
+    color: #8fffc4;
   }
   .keypad button.clear {
-    color: #ff7373;
-    background-image: linear-gradient(160deg, #3d262a 0%, #26161a 50%, #170e11 100%);
+    color: #ff8a8a;
+    background-image:
+      radial-gradient(ellipse 90% 70% at 30% 15%, rgba(255,255,255,0.08), transparent 60%),
+      linear-gradient(160deg, #4a2c30 0%, #2c1a1e 45%, #1a1013 100%);
+    box-shadow:
+      0 4px 0 #100809,
+      0 6px 12px rgba(0,0,0,0.65),
+      inset 0 1px 0 rgba(255,200,200,0.15),
+      inset 0 -3px 6px rgba(0,0,0,0.45);
   }
   .keypad button.ok {
-    color: #6fffb0;
-    background-image: linear-gradient(160deg, #243d2d 0%, #17261d 50%, #0e1612 100%);
+    color: #7dffc0;
+    background-image:
+      radial-gradient(ellipse 90% 70% at 30% 15%, rgba(255,255,255,0.08), transparent 60%),
+      linear-gradient(160deg, #2c4a38 0%, #1a2c22 45%, #101a14 100%);
+    box-shadow:
+      0 4px 0 #08100c,
+      0 6px 12px rgba(0,0,0,0.65),
+      inset 0 1px 0 rgba(200,255,220,0.15),
+      inset 0 -3px 6px rgba(0,0,0,0.45);
   }
 </style>
 </head>
@@ -508,9 +533,7 @@
 <div class="scene" id="scene">
   <div class="safe" id="safe">
     <div class="cabinet"></div>
-    <div class="cavity">
-      <div class="reveal-text">@cfcmisboring_bot</div>
-    </div>
+    <div class="cavity"></div>
     <div class="hinge top"></div>
     <div class="hinge bottom"></div>
     <div class="door" id="door">
@@ -528,6 +551,10 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="void" id="void">
+  <div class="final-text">@cfcmisboring_bot</div>
 </div>
 
 <div class="modal" id="modal">
@@ -557,8 +584,6 @@
   const PASSWORD = '32767';
   const MAX_LEN = 5;
 
-  const scene = document.getElementById('scene');
-  const safe = document.getElementById('safe');
   const lock = document.getElementById('lock');
   const lockDisplay = document.getElementById('lockDisplay');
   const modal = document.getElementById('modal');
@@ -607,12 +632,9 @@
       lockDisplay.style.color = '#6fffb0';
       setTimeout(() => {
         closeModal();
-        safe.classList.add('opened');
+        // Класс вешается на body — от него зависят и дверь, и зум, и финальный экран
+        document.body.classList.add('opened');
       }, 350);
-      setTimeout(() => {
-        busy = false;
-        scene.classList.add('opened');
-      }, 1500);
     } else {
       busy = true;
       modalWindow.classList.add('shake');
